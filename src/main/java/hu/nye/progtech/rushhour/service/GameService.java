@@ -4,7 +4,6 @@ import hu.nye.progtech.rushhour.model.Board;
 import hu.nye.progtech.rushhour.model.Direction;
 import hu.nye.progtech.rushhour.model.GameState;
 import hu.nye.progtech.rushhour.model.Orientation;
-import hu.nye.progtech.rushhour.model.PlayerTurn;
 import hu.nye.progtech.rushhour.model.Vehicle;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +33,7 @@ public final class GameService {
 
     /**
      * Vegrehajt egy lepest a jelenlegi jatekallapoton es visszaadja a frissitett eredmenyt.
-     * A soron levo jatekos csak a sajat celjarmuvet vagy barmelyik akadalyt mozgathatja.
+     * A soron levo jatekos a tabla barmelyik jarmuvet mozgathatja.
      *
      * @param currentState az aktualis jatekallapot
      * @param move a vegrehajtando lepes
@@ -51,7 +50,6 @@ public final class GameService {
         }
 
         Board currentBoard = currentState.getBoard();
-        validateTargetOwnership(currentState, currentBoard, move.getVehicleId());
         boolean targetExits = moveValidator.validateAndCheckExit(currentBoard, move);
 
         Board nextBoard;
@@ -94,14 +92,10 @@ public final class GameService {
         }
 
         Board board = state.getBoard();
-        PlayerTurn activePlayer = state.getCurrentPlayer();
         List<Move> validMoves = new ArrayList<>();
         int maxSteps = Math.max(board.getRows(), board.getCols());
 
         for (Vehicle vehicle : board.getVehicles().values()) {
-            if (isOpponentTarget(vehicle, activePlayer)) {
-                continue;
-            }
             List<Direction> allowedDirections = vehicle.getOrientation() == Orientation.HORIZONTAL
                     ? List.of(Direction.LEFT, Direction.RIGHT)
                     : List.of(Direction.UP, Direction.DOWN);
@@ -133,22 +127,5 @@ public final class GameService {
      */
     public boolean hasAnyValidMove(final GameState state) {
         return !getValidMoves(state).isEmpty();
-    }
-
-    private void validateTargetOwnership(
-            final GameState state,
-            final Board board,
-            final char vehicleId) throws InvalidMoveException {
-        Vehicle vehicle = board.getVehicle(vehicleId).orElse(null);
-        if (vehicle != null && isOpponentTarget(vehicle, state.getCurrentPlayer())) {
-            throw new InvalidMoveException(
-                    "Az ellenfel celjarmuvet (" + vehicle.getId()
-                            + ") nem mozgathatod a sajat korodben! A te celjarmuved: "
-                            + state.getCurrentPlayer().getTargetVehicleId());
-        }
-    }
-
-    private boolean isOpponentTarget(final Vehicle vehicle, final PlayerTurn currentPlayer) {
-        return vehicle.isTarget() && vehicle.getId() != currentPlayer.getTargetVehicleId();
     }
 }

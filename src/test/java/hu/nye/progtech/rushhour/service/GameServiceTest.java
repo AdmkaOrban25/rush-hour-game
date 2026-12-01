@@ -51,22 +51,28 @@ class GameServiceTest {
     }
 
     @Test
-    void testPlayerCannotMoveOpponentTargetVehicle() {
+    void testPlayerCanMoveOpponentTargetVehicle() throws InvalidMoveException {
         Board board = Board.builder(5, 6)
                 .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL, true))
                 .addVehicle(new Vehicle('B', new Position(0, 3), 2, Orientation.VERTICAL, true))
                 .build();
         GameState p1Turn = new GameState(
                 "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_ONE);
-        GameState p2Turn = new GameState(
-                "Adam", "Laci", "Teszt", board, 1, PlayerTurn.PLAYER_TWO);
 
-        assertThrows(
-                InvalidMoveException.class,
-                () -> gameService.applyMove(p1Turn, new Move('B', Direction.DOWN, 1)));
-        assertThrows(
-                InvalidMoveException.class,
-                () -> gameService.applyMove(p2Turn, new Move('A', Direction.RIGHT, 1)));
+        MoveResult afterP1 = gameService.applyMove(p1Turn, new Move('B', Direction.DOWN, 1));
+        assertEquals(PlayerTurn.PLAYER_TWO, afterP1.getGameState().getCurrentPlayer());
+        Position posB = afterP1.getGameState().getBoard().getVehicle('B')
+                .orElseThrow()
+                .getPosition();
+        assertEquals(new Position(1, 3), posB);
+
+        MoveResult afterP2 = gameService.applyMove(
+                afterP1.getGameState(), new Move('A', Direction.RIGHT, 1));
+        assertEquals(PlayerTurn.PLAYER_ONE, afterP2.getGameState().getCurrentPlayer());
+        Position posA = afterP2.getGameState().getBoard().getVehicle('A')
+                .orElseThrow()
+                .getPosition();
+        assertEquals(new Position(2, 1), posA);
     }
 
     @Test
@@ -164,17 +170,21 @@ class GameServiceTest {
     }
 
     @Test
-    void testGetValidMovesExcludesOpponentTargetVehicle() {
-        LevelDefinition levelOne = new LevelFactory().createLevel(1);
+    void testGetValidMovesIncludesOpponentTargetVehicle() {
+        Board board = Board.builder(5, 6)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL, true))
+                .addVehicle(new Vehicle('B', new Position(0, 3), 2, Orientation.VERTICAL, true))
+                .addVehicle(new Vehicle('C', new Position(1, 5), 2, Orientation.VERTICAL, false))
+                .build();
         GameState state = new GameState(
-                "Adam", "Laci", levelOne.getName(), levelOne.getInitialBoard(),
-                0, PlayerTurn.PLAYER_ONE);
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_ONE);
 
         List<Move> moves = gameService.getValidMoves(state);
 
         assertFalse(moves.isEmpty());
         assertTrue(gameService.hasAnyValidMove(state));
+        assertTrue(moves.contains(new Move('A', Direction.RIGHT, 1)));
+        assertTrue(moves.contains(new Move('B', Direction.DOWN, 1)));
         assertTrue(moves.contains(new Move('C', Direction.UP, 1)));
-        assertTrue(moves.stream().noneMatch(move -> move.getVehicleId() == 'B'));
     }
 }

@@ -47,7 +47,7 @@ class ConsoleGameControllerTest {
                 "C fel 1",
                 "save koztes-allas",
                 "A jobbra 1",
-                "B le 1",
+                "A fel 1",
                 "load koztes-allas",
                 "D balra 1",
                 "E fel 1",
