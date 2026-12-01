@@ -82,7 +82,7 @@ public final class BoardRenderer {
         appendHorizontalBorder(sb, cols, nl);
 
         for (int r = 0; r < rows; r++) {
-            sb.append(String.format("%3d | ", r));
+            sb.append(String.format("%3d | ", r + 1));
             for (int c = 0; c < cols; c++) {
                 sb.append(grid[r][c]).append(' ');
             }
@@ -108,7 +108,7 @@ public final class BoardRenderer {
     private void appendColumnHeader(final StringBuilder sb, final int cols, final String nl) {
         sb.append(" ".repeat(GRID_LEFT_OFFSET));
         for (int c = 0; c < cols; c++) {
-            sb.append(c).append(' ');
+            sb.append((char) ('a' + c)).append(' ');
         }
         sb.append(nl);
     }

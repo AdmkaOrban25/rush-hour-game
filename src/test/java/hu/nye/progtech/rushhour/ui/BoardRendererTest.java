@@ -35,10 +35,10 @@ class BoardRendererTest {
 
         String rendered = renderer.renderBoard(board);
 
-        assertTrue(rendered.contains("0 1 2 3 4 5"));
-        assertTrue(rendered.contains("2 | A A C . . . | ==> EXIT A"));
+        assertTrue(rendered.contains("a b c d e f"));
+        assertTrue(rendered.contains("3 | A A C . . . | ==> EXIT A"));
         assertTrue(rendered.contains("EXIT B"));
-        assertTrue(rendered.contains("0 | . . . B . . |"));
+        assertTrue(rendered.contains("1 | . . . B . . |"));
     }
 
     @Test
