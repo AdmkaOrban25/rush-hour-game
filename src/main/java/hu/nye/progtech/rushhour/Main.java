@@ -9,6 +9,7 @@ import hu.nye.progtech.rushhour.persistence.SqliteScoreRepository;
 import hu.nye.progtech.rushhour.service.GameService;
 import hu.nye.progtech.rushhour.service.StandardMoveValidator;
 import hu.nye.progtech.rushhour.ui.ConsoleGameController;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,7 +26,7 @@ public final class Main {
     /**
      * Az alkalmazas inditasa es a fuggosegek osszekapcsolasa.
      *
-     * @param args parancssori argumentumok
+     * @param args parancssori argumentumok (opcionalisan az indulasi palyafajl utvonala)
      */
     public static void main(final String[] args) {
         LOGGER.info("Rush Hour alkalmazas inditasa...");
@@ -35,7 +36,10 @@ public final class Main {
             GamePersistenceService persistenceService = new GamePersistenceService(
                     new JsonGameStateRepository(),
                     scoreRepository);
-            LevelLoader levelLoader = new JsonLevelLoader();
+            Path startupLevelPath = args.length > 0
+                    ? Path.of(args[0])
+                    : JsonLevelLoader.DEFAULT_STARTUP_LEVEL_PATH;
+            LevelLoader levelLoader = new JsonLevelLoader(startupLevelPath);
 
             ConsoleGameController controller = new ConsoleGameController(
                     gameService,

@@ -6,6 +6,7 @@ import hu.nye.progtech.rushhour.model.Orientation;
 import hu.nye.progtech.rushhour.model.Position;
 import hu.nye.progtech.rushhour.model.Vehicle;
 import hu.nye.progtech.rushhour.service.LevelDefinition;
+import hu.nye.progtech.rushhour.service.LevelFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -22,7 +23,10 @@ import org.slf4j.LoggerFactory;
  */
 public final class JsonLevelLoader implements LevelLoader {
 
+    public static final Path DEFAULT_STARTUP_LEVEL_PATH = Path.of("level.json");
+
     private static final Logger LOGGER = LoggerFactory.getLogger(JsonLevelLoader.class);
+    private static final int FALLBACK_LEVEL_ID = 1;
 
     private static final List<String> DEFAULT_LEVEL_RESOURCES = List.of(
             "/levels/level1.json",
@@ -30,12 +34,37 @@ public final class JsonLevelLoader implements LevelLoader {
             "/levels/level3.json");
 
     private final ObjectMapper objectMapper;
+    private final Path startupLevelPath;
+    private final LevelFactory levelFactory;
+    private final List<String> defaultLevelResources;
 
     /**
      * Alapertelmezett JsonLevelLoader peldany letrehozasa.
      */
     public JsonLevelLoader() {
+        this(DEFAULT_STARTUP_LEVEL_PATH, new LevelFactory(), DEFAULT_LEVEL_RESOURCES);
+    }
+
+    /**
+     * JsonLevelLoader letrehozasa egyedi indulasi palyafajl utvonallal.
+     *
+     * @param startupLevelPath az indulaskor automatikusan keresett kulso palyafajl
+     */
+    public JsonLevelLoader(final Path startupLevelPath) {
+        this(startupLevelPath, new LevelFactory(), DEFAULT_LEVEL_RESOURCES);
+    }
+
+    JsonLevelLoader(
+            final Path startupLevelPath,
+            final LevelFactory levelFactory,
+            final List<String> defaultLevelResources) {
         this.objectMapper = new ObjectMapper();
+        this.startupLevelPath = Objects.requireNonNull(
+                startupLevelPath, "Az indulasi palyafajl utvonala nem lehet null.");
+        this.levelFactory = Objects.requireNonNull(
+                levelFactory, "A LevelFactory nem lehet null.");
+        this.defaultLevelResources = List.copyOf(Objects.requireNonNull(
+                defaultLevelResources, "Az alapertelmezett eroforrasok listaja nem lehet null."));
     }
 
     @Override
@@ -80,10 +109,48 @@ public final class JsonLevelLoader implements LevelLoader {
     @Override
     public List<LevelDefinition> loadDefaultLevels() throws PersistenceException {
         List<LevelDefinition> levels = new ArrayList<>();
-        for (String resource : DEFAULT_LEVEL_RESOURCES) {
-            levels.add(loadFromResource(resource));
+        try {
+            for (String resource : defaultLevelResources) {
+                levels.add(loadFromResource(resource));
+            }
+            return Collections.unmodifiableList(levels);
+        } catch (PersistenceException ex) {
+            LOGGER.warn("Nem sikerult minden alapertelmezett JSON palyat betolteni ({}), "
+                    + "tartalek palyak betoltese a LevelFactory-bol.", ex.getMessage());
+            return levelFactory.createAllLevels();
         }
-        return Collections.unmodifiableList(levels);
+    }
+
+    @Override
+    public LevelDefinition loadStartupLevel() {
+        if (Files.exists(startupLevelPath)) {
+            try {
+                LevelDefinition level = loadFromFile(startupLevelPath);
+                LOGGER.info("Indulasi palya automatikusan betoltve kulso fajlbol: {} ({})",
+                        level.getName(), startupLevelPath);
+                return level;
+            } catch (PersistenceException ex) {
+                LOGGER.warn("A kulso indulasi palyafajl hibas ({}), "
+                                + "visszateres az alapertelmezett palyara: {}",
+                        startupLevelPath, ex.getMessage());
+            }
+        } else {
+            LOGGER.info("Kulso indulasi palyafajl nem talalhato ({}), "
+                    + "alapertelmezett palya betoltese.", startupLevelPath);
+        }
+
+        for (String resource : defaultLevelResources) {
+            try {
+                return loadFromResource(resource);
+            } catch (PersistenceException ex) {
+                LOGGER.warn("Az alapertelmezett JSON palya betoltese sikertelen ({}): {}",
+                        resource, ex.getMessage());
+            }
+        }
+
+        LevelDefinition fallback = levelFactory.createLevel(FALLBACK_LEVEL_ID);
+        LOGGER.warn("Tartalek palya betoltve a LevelFactory-bol: {}", fallback.getName());
+        return fallback;
     }
 
     private LevelDefinition fromDto(final LevelDto dto) {

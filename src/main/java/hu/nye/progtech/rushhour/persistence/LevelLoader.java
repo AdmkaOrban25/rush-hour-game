@@ -34,4 +34,12 @@ public interface LevelLoader {
      * @throws PersistenceException ha barmelyik palya betoltese sikertelen
      */
     List<LevelDefinition> loadDefaultLevels() throws PersistenceException;
+
+    /**
+     * Automatikusan betolti az indulasi palyat kulso fajlbol, hiany vagy hiba eseten
+     * tartalek (fallback) palyaval ter vissza.
+     *
+     * @return a betoltott vagy tartalek LevelDefinition
+     */
+    LevelDefinition loadStartupLevel();
 }

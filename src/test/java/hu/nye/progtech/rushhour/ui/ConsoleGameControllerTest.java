@@ -209,4 +209,68 @@ class ConsoleGameControllerTest {
         assertTrue(consoleOutput.contains("Mentes betoltve! Folytatas innen (lepesen: Laci)."));
         assertTrue(consoleOutput.contains("Kilepes a jatekbol. Viszlat!"));
     }
+
+    @Test
+    void testAutoLoadedStartupLevelCanBeStartedFromQuickStart(@TempDir final Path tempDir)
+            throws IOException, PersistenceException {
+        Path dbFile = tempDir.resolve("startup-scores.db");
+        Path savesDir = tempDir.resolve("saves");
+        Path startupLevel = tempDir.resolve("level.json");
+        String json = """
+                {
+                  "id": 8,
+                  "name": "Automatikus indulo palya",
+                  "difficulty": "Gyors",
+                  "rows": 5,
+                  "cols": 5,
+                  "vehicles": [
+                    {
+                      "id": "A",
+                      "row": 2,
+                      "col": 1,
+                      "length": 2,
+                      "orientation": "HORIZONTAL",
+                      "target": true
+                    },
+                    {
+                      "id": "B",
+                      "row": 0,
+                      "col": 3,
+                      "length": 2,
+                      "orientation": "VERTICAL",
+                      "target": true
+                    }
+                  ]
+                }
+                """;
+        Files.writeString(startupLevel, json);
+
+        SqliteScoreRepository scoreRepo = new SqliteScoreRepository("jdbc:sqlite:" + dbFile);
+        GamePersistenceService persistenceService = new GamePersistenceService(
+                new JsonGameStateRepository(), scoreRepo);
+
+        String script = String.join(System.lineSeparator(),
+                "0",
+                "Adam",
+                "Laci",
+                "exit",
+                "5") + System.lineSeparator();
+
+        ByteArrayOutputStream outputBuffer = new ByteArrayOutputStream();
+        ConsoleGameController controller = new ConsoleGameController(
+                new GameService(new StandardMoveValidator()),
+                persistenceService,
+                new JsonLevelLoader(startupLevel),
+                savesDir,
+                new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)),
+                new PrintStream(outputBuffer, true, StandardCharsets.UTF_8));
+
+        controller.run();
+
+        String consoleOutput = outputBuffer.toString(StandardCharsets.UTF_8);
+        assertTrue(consoleOutput.contains(
+                "Indulasi palya automatikusan betoltve: 8. Automatikus indulo palya"));
+        assertTrue(consoleOutput.contains("Palya: Automatikus indulo palya"));
+        assertTrue(consoleOutput.contains("Kilepes a jatekbol. Viszlat!"));
+    }
 }

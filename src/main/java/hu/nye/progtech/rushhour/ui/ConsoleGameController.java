@@ -78,22 +78,26 @@ public final class ConsoleGameController {
      */
     public void run() {
         printWelcomeBanner();
+        LevelDefinition startupLevel = levelLoader.loadStartupLevel();
+        out.println("Indulasi palya automatikusan betoltve: " + startupLevel);
         boolean running = true;
 
         while (running) {
-            printMainMenu();
+            printMainMenu(startupLevel);
             Optional<String> choiceOpt = readLine("Valasztas: ");
             if (choiceOpt.isEmpty()) {
                 break;
             }
             String choice = choiceOpt.get().trim();
             switch (choice) {
+                case "0" -> promptPlayersAndStart(startupLevel);
                 case "1" -> startFromDefaultLevels();
                 case "2" -> startFromExternalLevelFile();
                 case "3" -> loadSavedGameAndPlay();
                 case "4" -> printLeaderboards();
                 case "5", "exit", "quit", "q" -> running = false;
-                default -> out.println("Ervenytelen valasztas. Adj meg egy szamot 1 es 5 kozott!");
+                default -> out.println(
+                        "Ervenytelen valasztas. Adj meg egy szamot 0 es 5 kozott!");
             }
         }
 
@@ -107,9 +111,10 @@ public final class ConsoleGameController {
         out.println("==================================================");
     }
 
-    private void printMainMenu() {
+    private void printMainMenu(final LevelDefinition startupLevel) {
         out.println();
         out.println("--- FOMENU ---");
+        out.println("0. Gyors inditas az indulasi palyaval (" + startupLevel.getName() + ")");
         out.println("1. Uj 2-szemelyes jatek (beepitett JSON palyak)");
         out.println("2. Uj 2-szemelyes jatek kulso palyafajlbol (.json)");
         out.println("3. Mentett jatek folytatasa nev alapjan");
