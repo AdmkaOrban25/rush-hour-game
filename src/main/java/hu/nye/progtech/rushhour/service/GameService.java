@@ -33,7 +33,8 @@ public final class GameService {
 
     /**
      * Vegrehajt egy lepest a jelenlegi jatekallapoton es visszaadja a frissitett eredmenyt.
-     * A soron levo jatekos a tabla barmelyik jarmuvet mozgathatja.
+     * A soron levo jatekos a tabla barmelyik jarmuvet mozgathatja, de kijuttatni csak
+     * a sajat celjarmuvet tudja a sajat kijaratan.
      *
      * @param currentState az aktualis jatekallapot
      * @param move a vegrehajtando lepes
@@ -50,7 +51,8 @@ public final class GameService {
         }
 
         Board currentBoard = currentState.getBoard();
-        boolean targetExits = moveValidator.validateAndCheckExit(currentBoard, move);
+        boolean targetExits = moveValidator.validateAndCheckExit(
+                currentBoard, move, currentState.getCurrentPlayer());
 
         Board nextBoard;
         Character exitedTargetId = null;
@@ -104,7 +106,8 @@ public final class GameService {
                 for (int step = 1; step <= maxSteps; step++) {
                     Move candidate = new Move(vehicle.getId(), direction, step);
                     try {
-                        boolean exits = moveValidator.validateAndCheckExit(board, candidate);
+                        boolean exits = moveValidator.validateAndCheckExit(
+                                board, candidate, state.getCurrentPlayer());
                         validMoves.add(candidate);
                         if (exits) {
                             break;

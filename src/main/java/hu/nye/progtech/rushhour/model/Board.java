@@ -162,8 +162,25 @@ public final class Board {
     }
 
     /**
-     * Ellenorzi, hogy egy celjarmu elerte-e a kijaratat.
-     * Vizszintes celjarmunel a jobb szel, fuggoleges celjarmunel az also szel a kijarat.
+     * Visszaadja az adott jatekos celjarmuvenek kijarati mezojet a tabla szelen.
+     *
+     * @param player a vizsgalt jatekos
+     * @return a kijarat pozicioja, vagy ures Optional, ha a celjarmu mar nincs a tablan
+     */
+    public Optional<Position> getExitPosition(final PlayerTurn player) {
+        Objects.requireNonNull(player, "A jatekos nem lehet null.");
+        return getVehicle(player.getTargetVehicleId())
+                .filter(Vehicle::isTarget)
+                .map(vehicle -> switch (player.getExitDirection()) {
+                    case RIGHT -> new Position(vehicle.getPosition().getRow(), cols - 1);
+                    case LEFT -> new Position(vehicle.getPosition().getRow(), 0);
+                    case DOWN -> new Position(rows - 1, vehicle.getPosition().getCol());
+                    case UP -> new Position(0, vehicle.getPosition().getCol());
+                });
+    }
+
+    /**
+     * Ellenorzi, hogy egy celjarmu elerte-e a sajat kijaratat.
      *
      * @param vehicle a vizsgalt jarmu
      * @return igaz, ha a jarmu celjarmu es elerte a kijaratot
@@ -173,10 +190,17 @@ public final class Board {
         if (!vehicle.isTarget()) {
             return false;
         }
-        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
-            return vehicle.getPosition().getCol() + vehicle.getLength() == cols;
-        }
-        return vehicle.getPosition().getRow() + vehicle.getLength() == rows;
+        Direction exitDirection = PlayerTurn.findByTargetVehicle(vehicle.getId())
+                .map(PlayerTurn::getExitDirection)
+                .orElse(vehicle.getOrientation() == Orientation.HORIZONTAL
+                        ? Direction.RIGHT
+                        : Direction.DOWN);
+        return switch (exitDirection) {
+            case RIGHT -> vehicle.getPosition().getCol() + vehicle.getLength() == cols;
+            case LEFT -> vehicle.getPosition().getCol() == 0;
+            case DOWN -> vehicle.getPosition().getRow() + vehicle.getLength() == rows;
+            case UP -> vehicle.getPosition().getRow() == 0;
+        };
     }
 
     /**

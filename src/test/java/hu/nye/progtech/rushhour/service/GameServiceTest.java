@@ -76,6 +76,44 @@ class GameServiceTest {
     }
 
     @Test
+    void testPlayerCannotExitOpponentTargetVehicle() {
+        Board board = Board.builder(5, 6)
+                .addVehicle(new Vehicle('A', new Position(2, 3), 2, Orientation.HORIZONTAL, true))
+                .addVehicle(new Vehicle('B', new Position(2, 1), 2, Orientation.VERTICAL, true))
+                .build();
+        GameState p1Turn = new GameState(
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_ONE);
+        GameState p2Turn = new GameState(
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_TWO);
+
+        assertThrows(
+                InvalidMoveException.class,
+                () -> gameService.applyMove(p1Turn, new Move('B', Direction.DOWN, 1)));
+        assertThrows(
+                InvalidMoveException.class,
+                () -> gameService.applyMove(p2Turn, new Move('A', Direction.RIGHT, 1)));
+    }
+
+    @Test
+    void testTargetVehicleCannotExitThroughWrongBorder() {
+        Board board = Board.builder(5, 6)
+                .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL, true))
+                .addVehicle(new Vehicle('B', new Position(0, 3), 2, Orientation.VERTICAL, true))
+                .build();
+        GameState p1Turn = new GameState(
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_ONE);
+        GameState p2Turn = new GameState(
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_TWO);
+
+        assertThrows(
+                InvalidMoveException.class,
+                () -> gameService.applyMove(p1Turn, new Move('A', Direction.LEFT, 1)));
+        assertThrows(
+                InvalidMoveException.class,
+                () -> gameService.applyMove(p2Turn, new Move('B', Direction.UP, 1)));
+    }
+
+    @Test
     void testMoveBlockedByObstacleThrowsInvalidMoveException() {
         Board board = Board.builder(5, 6)
                 .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL, true))
@@ -170,21 +208,26 @@ class GameServiceTest {
     }
 
     @Test
-    void testGetValidMovesIncludesOpponentTargetVehicle() {
+    void testGetValidMovesIncludesOpponentTargetButExcludesOpponentExit() {
         Board board = Board.builder(5, 6)
                 .addVehicle(new Vehicle('A', new Position(2, 0), 2, Orientation.HORIZONTAL, true))
-                .addVehicle(new Vehicle('B', new Position(0, 3), 2, Orientation.VERTICAL, true))
+                .addVehicle(new Vehicle('B', new Position(2, 3), 2, Orientation.VERTICAL, true))
                 .addVehicle(new Vehicle('C', new Position(1, 5), 2, Orientation.VERTICAL, false))
                 .build();
-        GameState state = new GameState(
+        GameState p1State = new GameState(
                 "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_ONE);
+        GameState p2State = new GameState(
+                "Adam", "Laci", "Teszt", board, 0, PlayerTurn.PLAYER_TWO);
 
-        List<Move> moves = gameService.getValidMoves(state);
+        List<Move> p1Moves = gameService.getValidMoves(p1State);
+        assertFalse(p1Moves.isEmpty());
+        assertTrue(gameService.hasAnyValidMove(p1State));
+        assertTrue(p1Moves.contains(new Move('A', Direction.RIGHT, 1)));
+        assertTrue(p1Moves.contains(new Move('B', Direction.UP, 1)));
+        assertFalse(p1Moves.contains(new Move('B', Direction.DOWN, 1)));
+        assertTrue(p1Moves.contains(new Move('C', Direction.UP, 1)));
 
-        assertFalse(moves.isEmpty());
-        assertTrue(gameService.hasAnyValidMove(state));
-        assertTrue(moves.contains(new Move('A', Direction.RIGHT, 1)));
-        assertTrue(moves.contains(new Move('B', Direction.DOWN, 1)));
-        assertTrue(moves.contains(new Move('C', Direction.UP, 1)));
+        List<Move> p2Moves = gameService.getValidMoves(p2State);
+        assertTrue(p2Moves.contains(new Move('B', Direction.DOWN, 1)));
     }
 }

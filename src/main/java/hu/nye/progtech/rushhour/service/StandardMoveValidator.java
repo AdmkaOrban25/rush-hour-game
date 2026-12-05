@@ -3,9 +3,11 @@ package hu.nye.progtech.rushhour.service;
 import hu.nye.progtech.rushhour.model.Board;
 import hu.nye.progtech.rushhour.model.Direction;
 import hu.nye.progtech.rushhour.model.Orientation;
+import hu.nye.progtech.rushhour.model.PlayerTurn;
 import hu.nye.progtech.rushhour.model.Position;
 import hu.nye.progtech.rushhour.model.Vehicle;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,10 +19,13 @@ public final class StandardMoveValidator implements MoveValidator {
     private static final Logger LOGGER = LoggerFactory.getLogger(StandardMoveValidator.class);
 
     @Override
-    public boolean validateAndCheckExit(final Board board, final Move move)
-            throws InvalidMoveException {
+    public boolean validateAndCheckExit(
+            final Board board,
+            final Move move,
+            final PlayerTurn currentPlayer) throws InvalidMoveException {
         Objects.requireNonNull(board, "A tabla nem lehet null.");
         Objects.requireNonNull(move, "A lepes nem lehet null.");
+        Objects.requireNonNull(currentPlayer, "A lepesen levo jatekos nem lehet null.");
 
         if (move.getSteps() <= 0) {
             throw new InvalidMoveException("A lepesszamnak legalabb 1-nek kell lennie.");
@@ -40,13 +45,15 @@ public final class StandardMoveValidator implements MoveValidator {
                             + " mozoghat.");
         }
 
-        boolean movingTowardExit = isMovingTowardExit(vehicle, direction);
+        Direction exitDirection = resolveExitDirection(vehicle);
+        boolean movingTowardExit = exitDirection != null && direction == exitDirection;
 
         for (int step = 1; step <= move.getSteps(); step++) {
             Position leadingCell = computeLeadingCell(vehicle, direction, step);
 
             if (!board.isInside(leadingCell)) {
                 if (movingTowardExit) {
+                    validateExitOwnership(vehicle, currentPlayer);
                     LOGGER.debug("A(z) {} celjarmu kilepett a tablarol.", vehicle.getId());
                     return true;
                 }
@@ -64,7 +71,8 @@ public final class StandardMoveValidator implements MoveValidator {
                                 + leadingCell + " mezon.");
             }
 
-            if (movingTowardExit && reachesExitAtStep(board, vehicle, step)) {
+            if (movingTowardExit && isOnExitBorder(board, leadingCell, direction)) {
+                validateExitOwnership(vehicle, currentPlayer);
                 LOGGER.debug("A(z) {} celjarmu elerte a kijaratot.", vehicle.getId());
                 return true;
             }
@@ -73,14 +81,25 @@ public final class StandardMoveValidator implements MoveValidator {
         return false;
     }
 
-    private boolean isMovingTowardExit(final Vehicle vehicle, final Direction direction) {
+    private Direction resolveExitDirection(final Vehicle vehicle) {
         if (!vehicle.isTarget()) {
-            return false;
+            return null;
         }
-        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
-            return direction == Direction.RIGHT;
+        return PlayerTurn.findByTargetVehicle(vehicle.getId())
+                .map(PlayerTurn::getExitDirection)
+                .orElse(vehicle.getOrientation() == Orientation.HORIZONTAL
+                        ? Direction.RIGHT
+                        : Direction.DOWN);
+    }
+
+    private void validateExitOwnership(final Vehicle vehicle, final PlayerTurn currentPlayer)
+            throws InvalidMoveException {
+        Optional<PlayerTurn> owner = PlayerTurn.findByTargetVehicle(vehicle.getId());
+        if (owner.isPresent() && owner.get() != currentPlayer) {
+            throw new InvalidMoveException(
+                    "Csak a sajat celjarmuvedet ('" + currentPlayer.getTargetVehicleId()
+                            + "') juttathatod ki a kijaraton.");
         }
-        return direction == Direction.DOWN;
     }
 
     private Position computeLeadingCell(
@@ -99,13 +118,15 @@ public final class StandardMoveValidator implements MoveValidator {
         };
     }
 
-    private boolean reachesExitAtStep(
+    private boolean isOnExitBorder(
             final Board board,
-            final Vehicle vehicle,
-            final int step) {
-        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
-            return vehicle.getPosition().getCol() + vehicle.getLength() + step == board.getCols();
-        }
-        return vehicle.getPosition().getRow() + vehicle.getLength() + step == board.getRows();
+            final Position leadingCell,
+            final Direction direction) {
+        return switch (direction) {
+            case RIGHT -> leadingCell.getCol() == board.getCols() - 1;
+            case LEFT -> leadingCell.getCol() == 0;
+            case DOWN -> leadingCell.getRow() == board.getRows() - 1;
+            case UP -> leadingCell.getRow() == 0;
+        };
     }
 }

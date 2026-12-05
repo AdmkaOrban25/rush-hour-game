@@ -2,11 +2,10 @@ package hu.nye.progtech.rushhour.ui;
 
 import hu.nye.progtech.rushhour.model.Board;
 import hu.nye.progtech.rushhour.model.GameState;
-import hu.nye.progtech.rushhour.model.Orientation;
 import hu.nye.progtech.rushhour.model.PlayerTurn;
-import hu.nye.progtech.rushhour.model.Vehicle;
+import hu.nye.progtech.rushhour.model.Position;
 import java.util.Objects;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 /**
  * A Rush Hour jatektabla es a ketjatekosos allapot konzolos megjeleniteseert felelos osztaly.
@@ -74,8 +73,8 @@ public final class BoardRenderer {
         int rows = board.getRows();
         int cols = board.getCols();
 
-        OptionalInt exitRowA = findHorizontalTargetRow(board, PlayerTurn.PLAYER_ONE);
-        OptionalInt exitColB = findVerticalTargetCol(board, PlayerTurn.PLAYER_TWO);
+        Optional<Position> exitA = board.getExitPosition(PlayerTurn.PLAYER_ONE);
+        Optional<Position> exitB = board.getExitPosition(PlayerTurn.PLAYER_TWO);
 
         StringBuilder sb = new StringBuilder();
         appendColumnHeader(sb, cols, nl);
@@ -87,7 +86,7 @@ public final class BoardRenderer {
                 sb.append(grid[r][c]).append(' ');
             }
             sb.append('|');
-            if (exitRowA.isPresent() && exitRowA.getAsInt() == r) {
+            if (exitA.isPresent() && exitA.get().getRow() == r) {
                 sb.append(" ==> EXIT A");
             }
             sb.append(nl);
@@ -95,8 +94,8 @@ public final class BoardRenderer {
 
         appendHorizontalBorder(sb, cols, nl);
 
-        if (exitColB.isPresent()) {
-            int arrowPadding = GRID_LEFT_OFFSET + exitColB.getAsInt() * 2;
+        if (exitB.isPresent()) {
+            int arrowPadding = GRID_LEFT_OFFSET + exitB.get().getCol() * 2;
             sb.append(" ".repeat(arrowPadding)).append('v').append(nl);
             int labelPadding = Math.max(0, arrowPadding - 2);
             sb.append(" ".repeat(labelPadding)).append("EXIT B").append(nl);
@@ -115,21 +114,5 @@ public final class BoardRenderer {
 
     private void appendHorizontalBorder(final StringBuilder sb, final int cols, final String nl) {
         sb.append("    +").append("-".repeat(cols * 2 + 1)).append('+').append(nl);
-    }
-
-    private OptionalInt findHorizontalTargetRow(final Board board, final PlayerTurn player) {
-        return board.getVehicle(player.getTargetVehicleId())
-                .filter(Vehicle::isTarget)
-                .filter(vehicle -> vehicle.getOrientation() == Orientation.HORIZONTAL)
-                .map(vehicle -> OptionalInt.of(vehicle.getPosition().getRow()))
-                .orElseGet(OptionalInt::empty);
-    }
-
-    private OptionalInt findVerticalTargetCol(final Board board, final PlayerTurn player) {
-        return board.getVehicle(player.getTargetVehicleId())
-                .filter(Vehicle::isTarget)
-                .filter(vehicle -> vehicle.getOrientation() == Orientation.VERTICAL)
-                .map(vehicle -> OptionalInt.of(vehicle.getPosition().getCol()))
-                .orElseGet(OptionalInt::empty);
     }
 }
